@@ -1,0 +1,354 @@
+# ESP32 outdoor sensor program
+
+This PlatformIO project is an initial Arduino/C++ implementation for an ESP32
+connected to an outdoor SHT31-D temperature and humidity sensor.
+
+It:
+
+- reads the SHT31-D once per minute
+- synchronizes time with NTP
+- checks sensor values for plausible ranges
+- queues measurements in ESP32 flash using LittleFS
+- sends queued values as JSON to the Raspberry Pi
+- retries when Wi-Fi or the receiver is temporarily unavailable
+- retains the correct queue, up to 120 samples, after a restart
+
+## Hardware
+
+| ESP32 DevKit | SHT31-D breakout |
+| --- | --- |
+| 3V3 | VCC |
+| GND | GND |
+| GPIO21 | SDA |
+| GPIO22 | SCL |
+
+Use 3.3 V logic and keep these I2C wires short. Verify the pin labels and I2C
+address of the exact SHT31-D breakout board before connecting it.
+
+## Software setup
+
+1. Install Visual Studio Code and the PlatformIO extension.
+2. Open the `esp32` directory as a PlatformIO project.
+3. Copy `src/config.example.h` to `src/config.h`.
+4. Enter the Wi-Fi name, Wi-Fi password, Raspberry Pi address, and receiver
+   token in the private `src/config.h`.
+5. Connect the ESP32 over USB.
+6. Select **PlatformIO: Build**.
+7. Select **PlatformIO: Upload**.
+8. Open the serial monitor at `115200` baud.
+
+`src/config.h` is ignored by Git. Do not commit Wi-Fi passwords or API tokens.
+
+## Compiling `main.cpp`
+
+Do not compile `main.cpp` directly with `g++`. The file depends on the ESP32
+Arduino framework and the libraries declared in `platformio.ini`. PlatformIO
+selects the ESP32 cross-compiler, framework, linker, and board settings and
+then builds the complete firmware.
+
+### With VS Code and PlatformIO
+
+1. Install the **PlatformIO IDE** extension in VS Code.
+2. Open the `esp32` directory itself as the project folder, not only the
+   repository root.
+3. Wait until PlatformIO has installed the ESP32 platform and libraries from
+   `platformio.ini`.
+4. Copy `src/config.example.h` to `src/config.h` and configure it.
+5. Open the PlatformIO sidebar and select **Build** for the `esp32dev`
+   environment.
+
+The output should end with:
+
+```text
+========================= [SUCCESS] =========================
+```
+
+The compiled firmware is created at:
+
+```text
+.pio/build/esp32dev/firmware.bin
+```
+
+Build the project after every code or configuration change before uploading.
+
+### From the command line
+
+With PlatformIO Core installed, run from the repository root:
+
+```bash
+cp esp32/src/config.example.h esp32/src/config.h
+pio run -d esp32
+```
+
+If `pio` is not available but Python PlatformIO Core is installed as a Python
+module, use:
+
+```bash
+python3 -m platformio run -d esp32
+```
+
+To erase only the local project build output and perform a clean build:
+
+```bash
+pio run -d esp32 --target clean
+pio run -d esp32
+```
+
+The first build can take several minutes because PlatformIO downloads the
+ESP32 compiler, Arduino framework, SHT31 library, and ArduinoJson. Later
+incremental builds are much faster.
+
+### Uploading and monitoring the compiled firmware
+
+Connect the ESP32 over USB, then use:
+
+```bash
+pio run -d esp32 --target upload
+pio device monitor -d esp32 --baud 115200
+```
+
+If several serial devices are connected, specify the port:
+
+```bash
+pio run -d esp32 --target upload --upload-port /dev/cu.usbserial-XXXX
+pio device monitor -d esp32 --port /dev/cu.usbserial-XXXX --baud 115200
+```
+
+The exact port name differs between macOS, Linux, and Windows. It can be
+listed with:
+
+```bash
+pio device list
+```
+
+### Build errors
+
+- `Copy src/config.example.h to src/config.h...`: create the private
+  `src/config.h` from the template.
+- Missing `Adafruit_SHT31` or `ArduinoJson`: run the build again and allow
+  PlatformIO to install the dependencies.
+- The wrong board was selected: confirm `board = esp32dev` in `platformio.ini`
+  matches the actual ESP32 board.
+- A serial upload error: check the cable and port, close other serial monitor
+  programs, and use the board's Boot button if its automatic upload mode fails.
+
+## Example request
+
+The ESP32 sends one request containing all currently queued measurements:
+
+```json
+{
+  "device_id": "weather-outdoor-01",
+  "measurements": [
+    {
+      "id": "weather-outdoor-01-1787702460",
+      "sensor_id": "outdoor-sht31",
+      "measured_at": 1787702460,
+      "temperature_c": 12.34,
+      "humidity_percent": 67.89
+    }
+  ]
+}
+```
+
+The Raspberry Pi receiver endpoint must accept `POST` requests with the
+`Content-Type: application/json` and
+`Authorization: Bearer <token>` headers. It must return HTTP `2xx` only after
+accepting the payload. The measurement `id` lets the receiver safely ignore a
+retry of the same value.
+
+## Current limitations
+
+The Raspberry Pi receiving service does not exist yet. Configure and build
+this project first, but the uploads will continue to be queued until that
+service is implemented.
+
+The proposed local connection uses HTTP because it remains inside the home
+network. The Raspberry Pi will use HTTPS when forwarding hourly data to the
+web server. A production Pi receiver should still use a long random token, an
+isolated port, and firewall rules allowing only trusted local devices.
+
+## How the program works
+
+The firmware has two Arduino entry points:
+
+- `setup()` runs once when the ESP32 starts or restarts.
+- `loop()` then runs continuously for the lifetime of the device.
+
+The complete flow is:
+
+```text
+startup
+  ├─ initialize serial output
+  ├─ open LittleFS and restore queued measurements
+  ├─ start I2C and initialize the SHT31-D
+  ├─ connect to Wi-Fi
+  ├─ synchronize the clock with NTP
+  └─ take and upload an initial sample
+
+loop
+  ├─ reconnect Wi-Fi and clock if required
+  ├─ wait until the next sampling interval
+  ├─ read, validate, and queue a sample
+  ├─ create a JSON request from the queue
+  ├─ send the request to the Raspberry Pi
+  └─ clear the queue only after HTTP 2xx
+```
+
+### Configuration
+
+`main.cpp` includes the private `src/config.h`. If that file is missing,
+compilation stops with a clear error. The template `config.example.h` contains:
+
+- `WIFI_SSID` and `WIFI_PASSWORD`: local Wi-Fi access
+- `RECEIVER_URL`: Raspberry Pi endpoint receiving the measurements
+- `RECEIVER_TOKEN`: secret bearer token checked by that endpoint
+- `DEVICE_ID`: unique identity of this ESP32
+- `SENSOR_ID`: identity of the connected SHT31-D
+- `SAMPLE_INTERVAL_MS`: delay between samples, initially one minute
+- `WIFI_CONNECT_TIMEOUT_MS`: maximum duration of one connection attempt
+- `HTTP_TIMEOUT_MS`: maximum duration of one receiver request
+- `I2C_SDA_PIN` and `I2C_SCL_PIN`: ESP32 I2C pins
+- `SHT31_I2C_ADDRESS`: normally `0x44`, sometimes `0x45`
+
+These values are compiled into the firmware. Updating them requires building
+and uploading the firmware again.
+
+### Startup with `setup()`
+
+1. Serial output starts at 115200 baud for diagnostics.
+2. LittleFS, the ESP32 flash filesystem, is initialized. If it cannot be
+   initialized, the program formats it because `LittleFS.begin(true)` uses
+   formatting as a recovery fallback.
+3. `readQueue()` restores measurements saved before a reboot.
+4. I2C starts on GPIO21/GPIO22.
+5. `sensor.begin(...)` initializes the Adafruit SHT31-D driver.
+6. `connectWifi()` connects the ESP32 as a Wi-Fi client.
+7. `configureClock()` requests UTC time from NTP.
+8. `lastSampleAt` is initialized and `sampleSensor()` takes the first reading.
+
+If the SHT31-D is missing, the firmware currently continues running and future
+reads report invalid values. This is useful for diagnosing wiring, but a failed
+sensor still must be visible in the serial log.
+
+### Continuous operation with `loop()`
+
+The loop first checks the Wi-Fi connection. If Wi-Fi is unavailable,
+`connectWifi()` waits for at most `WIFI_CONNECT_TIMEOUT_MS`. Once Wi-Fi returns,
+the clock is synchronized again if necessary.
+
+The expression:
+
+```cpp
+now - lastSampleAt >= SAMPLE_INTERVAL_MS
+```
+
+compares elapsed milliseconds. Subtracting the old timestamp first is safe when
+the `millis()` counter wraps after approximately 49 days.
+
+When the interval has elapsed, `sampleSensor()` is called. Otherwise, an
+existing queue is retried approximately every five seconds. `delay(100)` at the
+end of the loop keeps the ESP32 from repeatedly executing without a pause.
+
+### Reading a measurement
+
+`sampleSensor()` first requires a valid clock. It considers the clock usable
+only when the Unix timestamp is newer than 2023. A sample without a trustworthy
+timestamp is skipped rather than stored with an incorrect time.
+
+It then asks the SHT31-D for temperature and humidity up to three times. A
+reading is accepted only when:
+
+- both values are finite numbers
+- temperature is between -40 °C and 80 °C
+- humidity is between 0% and 100%
+
+The accepted values and Unix timestamp are placed in a `Measurement` structure.
+This design gives the Raspberry Pi an actual measurement time, not only the
+later upload time.
+
+### Local measurement queue
+
+`enqueue()` puts every accepted measurement into RAM. If 120 entries are
+already present, the oldest entry is removed before adding the newest one.
+
+`saveQueue()` then writes the following binary structure into
+`/measurement-queue.bin`:
+
+```text
+format marker | number of entries | fixed measurement array
+```
+
+The marker identifies the file version. During startup, `readQueue()` checks:
+
+- that the file has exactly the expected size
+- that the format marker matches
+- that the stored count is not greater than 120
+
+This persistence is how measurements survive an ESP32 reboot or power failure.
+Flash writes are suitable for this small queue, but frequently powering the
+device off is still less reliable than providing stable power.
+
+### Building and sending JSON
+
+`uploadQueue()` converts every queued item to an ArduinoJson document. It sends
+the complete queue in one HTTP `POST` request.
+
+The request contains:
+
+```text
+Authorization: Bearer <RECEIVER_TOKEN>
+Content-Type: application/json
+```
+
+Each item has a deterministic ID built from the device ID and timestamp:
+
+```text
+weather-outdoor-01-1787702460
+```
+
+This ID allows the Raspberry Pi receiver to safely detect duplicates. A retry
+must not create the same measurement twice.
+
+### Success and retry behavior
+
+The queue is kept when:
+
+- Wi-Fi cannot connect
+- the HTTP client cannot be initialized
+- the request times out
+- the receiver returns an HTTP error
+
+Only an HTTP status from 200 through 299 counts as successful. After success,
+the in-memory queue is cleared and the empty queue is written to flash. If the
+server accepted the data but the response was lost, the next attempt can resend
+it; this is why duplicate IDs are required.
+
+The queue is bounded at 120 minute-by-minute measurements, so it covers about
+two hours. An outage longer than that loses the oldest values.
+
+### Security boundary
+
+The ESP32 sends data to the Raspberry Pi over the home network. The bearer
+token prevents an accidental request from another local device, but HTTP does
+not encrypt the token or measurements. Do not expose the receiver to the
+internet. Keep the Raspberry Pi receiver on a separate local port protected by
+firewall rules.
+
+The Raspberry Pi, not the ESP32, performs the authenticated HTTPS upload to the
+public web server. Its database credentials are never compiled into the ESP32.
+
+Only power and temperature/humidity are implemented here. Wind, rain, light,
+or UV sensors need their own polling or pulse-counting code.
+
+## Expected serial output
+
+```text
+SHT31 was not found...
+```
+
+The serial message refers to the SHT31-D driver. This means the board wiring,
+voltage, I2C pins, or address must be
+checked. A working start should show a connected Wi-Fi address, synchronized
+clock, a newly queued sample, and a successful upload once the receiver is
+running.

@@ -1,0 +1,188 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1050" viewBox="0 0 1600 1050" role="img" aria-labelledby="title desc">
+  <title id="title">Weather station wiring and data-flow sketch</title>
+  <desc id="desc">Indoor SHT31-D connected by I2C to a Raspberry Pi. Outdoor SHT31-D connected by I2C to an ESP32, sending data over Wi-Fi. The Raspberry Pi uploads through HTTPS to a server database and dashboard.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#334155"/>
+    </marker>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#0f172a" flood-opacity="0.16"/>
+    </filter>
+    <style>
+      .heading { font: 700 30px Arial, sans-serif; fill: #0f172a; }
+      .subheading { font: 700 22px Arial, sans-serif; fill: #0f172a; }
+      .label { font: 16px Arial, sans-serif; fill: #0f172a; }
+      .small { font: 14px Arial, sans-serif; fill: #334155; }
+      .tiny { font: 700 12px Arial, sans-serif; fill: #0f172a; }
+      .pin { font: 700 13px Arial, sans-serif; fill: #0f172a; }
+      .wire-label { font: 700 14px Arial, sans-serif; fill: #334155; paint-order: stroke; stroke: #fff; stroke-width: 5px; }
+      .board { rx: 18; ry: 18; stroke: #334155; stroke-width: 3; filter: url(#shadow); }
+      .zone { rx: 26; ry: 26; fill: #f8fafc; stroke: #94a3b8; stroke-width: 2; stroke-dasharray: 10 7; }
+      .wire { fill: none; stroke-width: 5; stroke-linecap: round; }
+    </style>
+  </defs>
+
+  <rect width="1600" height="1050" fill="#ffffff"/>
+  <text x="800" y="48" text-anchor="middle" class="heading">Weather Station: Recommended First Build</text>
+  <text x="800" y="78" text-anchor="middle" class="small">Fritzing-style wiring reference — verify pinout and voltage of the exact modules purchased</text>
+
+  <!-- Indoor area -->
+  <rect x="35" y="110" width="740" height="680" class="zone"/>
+  <text x="65" y="150" class="subheading">INDOORS</text>
+
+  <!-- Indoor SHT31-D -->
+  <rect x="70" y="205" width="210" height="300" fill="#2563eb" class="board"/>
+  <circle cx="92" cy="225" r="7" fill="#dbeafe"/>
+  <circle cx="258" cy="225" r="7" fill="#dbeafe"/>
+  <text x="175" y="275" text-anchor="middle" font-family="Arial" font-weight="700" font-size="23" fill="#ffffff">SHT31-D</text>
+  <text x="175" y="302" text-anchor="middle" font-family="Arial" font-size="14" fill="#dbeafe">Temperature</text>
+  <text x="175" y="322" text-anchor="middle" font-family="Arial" font-size="14" fill="#dbeafe">Humidity</text>
+  <rect x="93" y="360" width="42" height="42" rx="5" fill="#e0f2fe"/>
+  <circle cx="114" cy="381" r="9" fill="#64748b"/>
+  <text x="114" y="440" text-anchor="middle" font-family="Arial" font-size="14" fill="#ffffff">Short wires only</text>
+
+  <!-- Indoor SHT31-D pins -->
+  <g>
+    <circle cx="280" cy="355" r="10" fill="#facc15"/>
+    <circle cx="280" cy="395" r="10" fill="#111827"/>
+    <circle cx="280" cy="435" r="10" fill="#22c55e"/>
+    <circle cx="280" cy="475" r="10" fill="#38bdf8"/>
+    <text x="250" y="360" text-anchor="end" class="pin">VCC</text>
+    <text x="250" y="400" text-anchor="end" class="pin">GND</text>
+    <text x="250" y="440" text-anchor="end" class="pin">SCL</text>
+    <text x="250" y="480" text-anchor="end" class="pin">SDA</text>
+  </g>
+
+  <!-- Raspberry Pi -->
+  <rect x="465" y="185" width="260" height="360" fill="#166534" class="board"/>
+  <circle cx="490" cy="210" r="7" fill="#dcfce7"/>
+  <circle cx="700" cy="210" r="7" fill="#dcfce7"/>
+  <text x="595" y="250" text-anchor="middle" font-family="Arial" font-weight="700" font-size="25" fill="#ffffff">Raspberry Pi 5</text>
+  <text x="595" y="278" text-anchor="middle" font-family="Arial" font-size="15" fill="#dcfce7">Central collector</text>
+  <rect x="505" y="315" width="180" height="65" rx="8" fill="#dcfce7"/>
+  <text x="595" y="343" text-anchor="middle" font-family="Arial" font-weight="700" font-size="16" fill="#14532d">Python collector</text>
+  <text x="595" y="366" text-anchor="middle" font-family="Arial" font-size="13" fill="#14532d">Read · validate · queue · upload</text>
+  <rect x="520" y="410" width="35" height="22" rx="3" fill="#0f172a"/>
+  <rect x="635" y="410" width="35" height="22" rx="3" fill="#0f172a"/>
+  <text x="595" y="478" text-anchor="middle" font-family="Arial" font-size="14" fill="#dcfce7">40-pin GPIO header</text>
+  <rect x="490" y="500" width="210" height="24" rx="5" fill="#f8fafc"/>
+  <g fill="#facc15">
+    <circle cx="504" cy="512" r="5"/><circle cx="526" cy="512" r="5"/><circle cx="548" cy="512" r="5"/><circle cx="570" cy="512" r="5"/>
+  </g>
+
+  <!-- Pi pins -->
+  <g>
+    <circle cx="465" cy="355" r="10" fill="#facc15"/>
+    <circle cx="465" cy="395" r="10" fill="#111827"/>
+    <circle cx="465" cy="435" r="10" fill="#38bdf8"/>
+    <circle cx="465" cy="475" r="10" fill="#22c55e"/>
+    <text x="440" y="360" text-anchor="end" class="pin">Pin 1 · 3.3 V</text>
+    <text x="440" y="400" text-anchor="end" class="pin">Pin 6 · GND</text>
+    <text x="440" y="440" text-anchor="end" class="pin">Pin 3 · SDA</text>
+    <text x="440" y="480" text-anchor="end" class="pin">Pin 5 · SCL</text>
+  </g>
+
+  <!-- I2C wires -->
+  <path d="M280 355 H455" class="wire" stroke="#facc15"/>
+  <path d="M280 395 H455" class="wire" stroke="#111827"/>
+  <path d="M280 435 C350 435 350 435 455 475" class="wire" stroke="#22c55e"/>
+  <path d="M280 475 C350 475 350 435 455 435" class="wire" stroke="#38bdf8"/>
+  <text x="367" y="550" text-anchor="middle" class="wire-label">INDOOR I2C · 3.3 V</text>
+
+  <!-- Pi power and network -->
+  <path d="M595 545 V650" class="wire" stroke="#7c3aed"/>
+  <rect x="510" y="650" width="170" height="70" rx="12" fill="#f3e8ff" stroke="#7c3aed" stroke-width="3"/>
+  <text x="595" y="678" text-anchor="middle" class="label">Official USB-C PSU</text>
+  <text x="595" y="700" text-anchor="middle" class="small">5 V · stable power</text>
+  <path d="M725 425 H745 V705 H795" class="wire" stroke="#334155" marker-end="url(#arrow)"/>
+  <text x="745" y="405" text-anchor="middle" class="tiny">Wi-Fi / LAN</text>
+
+  <!-- Outdoor area -->
+  <rect x="815" y="110" width="750" height="680" class="zone"/>
+  <text x="845" y="150" class="subheading">BALCONY / OUTDOORS</text>
+
+  <!-- ESP32 -->
+  <rect x="865" y="210" width="245" height="340" fill="#7c3aed" class="board"/>
+  <text x="987" y="260" text-anchor="middle" font-family="Arial" font-weight="700" font-size="25" fill="#ffffff">ESP32</text>
+  <text x="987" y="287" text-anchor="middle" font-family="Arial" font-size="15" fill="#ede9fe">Outdoor sensor node</text>
+  <rect x="910" y="320" width="155" height="55" rx="8" fill="#ede9fe"/>
+  <text x="987" y="345" text-anchor="middle" font-family="Arial" font-weight="700" font-size="14" fill="#4c1d95">Read SHT31</text>
+  <text x="987" y="365" text-anchor="middle" font-family="Arial" font-size="13" fill="#4c1d95">Send over Wi-Fi</text>
+  <rect x="902" y="415" width="170" height="28" rx="5" fill="#ddd6fe"/>
+  <text x="987" y="435" text-anchor="middle" font-family="Arial" font-weight="700" font-size="13" fill="#4c1d95">Weather-protected box</text>
+  <text x="987" y="492" text-anchor="middle" font-family="Arial" font-size="14" fill="#ede9fe">Use regulated USB power</text>
+
+  <!-- ESP pins -->
+  <g>
+    <circle cx="1110" cy="325" r="10" fill="#facc15"/>
+    <circle cx="1110" cy="365" r="10" fill="#111827"/>
+    <circle cx="1110" cy="405" r="10" fill="#38bdf8"/>
+    <circle cx="1110" cy="445" r="10" fill="#22c55e"/>
+    <text x="1082" y="330" text-anchor="end" class="pin">3V3</text>
+    <text x="1082" y="370" text-anchor="end" class="pin">GND</text>
+    <text x="1082" y="410" text-anchor="end" class="pin">GPIO21 · SDA</text>
+    <text x="1082" y="450" text-anchor="end" class="pin">GPIO22 · SCL</text>
+  </g>
+
+  <!-- Outdoor SHT31-D -->
+  <rect x="1320" y="205" width="210" height="270" fill="#0891b2" class="board"/>
+  <text x="1425" y="250" text-anchor="middle" font-family="Arial" font-weight="700" font-size="23" fill="#ffffff">SHT31-D</text>
+  <text x="1425" y="278" text-anchor="middle" font-family="Arial" font-size="14" fill="#cffafe">Temperature</text>
+  <text x="1425" y="298" text-anchor="middle" font-family="Arial" font-size="14" fill="#cffafe">Humidity</text>
+  <path d="M1360 410 L1360 330 L1425 305 L1490 330 L1490 410 Z" fill="#e0f2fe" stroke="#155e75" stroke-width="3"/>
+  <g stroke="#0891b2" stroke-width="4">
+    <line x1="1378" y1="340" x2="1472" y2="340"/>
+    <line x1="1368" y1="360" x2="1482" y2="360"/>
+    <line x1="1368" y1="380" x2="1482" y2="380"/>
+    <line x1="1368" y1="400" x2="1482" y2="400"/>
+  </g>
+  <text x="1425" y="448" text-anchor="middle" font-family="Arial" font-weight="700" font-size="13" fill="#ffffff">RADIATION SHIELD</text>
+
+  <!-- SHT pins -->
+  <g>
+    <circle cx="1320" cy="325" r="10" fill="#facc15"/>
+    <circle cx="1320" cy="365" r="10" fill="#111827"/>
+    <circle cx="1320" cy="405" r="10" fill="#38bdf8"/>
+    <circle cx="1320" cy="445" r="10" fill="#22c55e"/>
+    <text x="1345" y="330" class="pin">VCC</text>
+    <text x="1345" y="370" class="pin">GND</text>
+    <text x="1345" y="410" class="pin">SDA</text>
+    <text x="1345" y="450" class="pin">SCL</text>
+  </g>
+
+  <!-- Outdoor wires -->
+  <path d="M1110 325 H1320" class="wire" stroke="#facc15"/>
+  <path d="M1110 365 H1320" class="wire" stroke="#111827"/>
+  <path d="M1110 405 H1320" class="wire" stroke="#38bdf8"/>
+  <path d="M1110 445 H1320" class="wire" stroke="#22c55e"/>
+  <text x="1215" y="505" text-anchor="middle" class="wire-label">SHORT OUTDOOR I2C</text>
+
+  <!-- Local wifi link -->
+  <path d="M865 510 C810 570 760 640 800 690 C840 730 805 760 725 705" class="wire" stroke="#0f766e" stroke-dasharray="12 10" marker-end="url(#arrow)"/>
+  <text x="775" y="610" text-anchor="middle" class="wire-label">Wi-Fi</text>
+  <text x="1000" y="680" text-anchor="middle" class="small">Controller and power supply stay dry</text>
+  <text x="1425" y="680" text-anchor="middle" class="small">Sensor exposed to moving air,</text>
+  <text x="1425" y="701" text-anchor="middle" class="small">not direct rain or sunlight</text>
+
+  <!-- Server -->
+  <path d="M595 545 C595 810 490 795 490 875" class="wire" stroke="#334155" stroke-dasharray="12 8" marker-end="url(#arrow)"/>
+  <text x="535" y="820" class="wire-label">HTTPS / hourly upload</text>
+
+  <rect x="280" y="875" width="430" height="125" fill="#1e293b" class="board"/>
+  <text x="495" y="916" text-anchor="middle" font-family="Arial" font-weight="700" font-size="23" fill="#ffffff">Web Server</text>
+  <text x="495" y="946" text-anchor="middle" font-family="Arial" font-size="15" fill="#e2e8f0">Authenticated ingestion API → Database → Dashboard</text>
+  <text x="495" y="975" text-anchor="middle" font-family="Arial" font-size="14" fill="#cbd5e1">Day · Month · Year visualizations</text>
+
+  <!-- Summary boxes -->
+  <rect x="770" y="845" width="350" height="155" rx="18" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="945" y="884" text-anchor="middle" class="subheading">Data stored</text>
+  <text x="810" y="920" class="label">• Temperature and humidity</text>
+  <text x="810" y="948" class="label">• Indoor/outdoor location</text>
+  <text x="810" y="976" class="label">• Sensor ID and UTC timestamp</text>
+
+  <rect x="1165" y="845" width="380" height="155" rx="18" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+  <text x="1355" y="884" text-anchor="middle" class="subheading">Safe handling</text>
+  <text x="1202" y="920" class="label">• 3.3 V sensor logic</text>
+  <text x="1202" y="948" class="label">• No direct database access from Pi</text>
+  <text x="1202" y="976" class="label">• Keep outdoor electronics dry</text>
+</svg>
