@@ -9,13 +9,13 @@
       <feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#0f172a" flood-opacity="0.16"/>
     </filter>
     <style>
-      .heading { font: 700 30px Arial, sans-serif; fill: #0f172a; }
-      .subheading { font: 700 22px Arial, sans-serif; fill: #0f172a; }
-      .label { font: 16px Arial, sans-serif; fill: #0f172a; }
-      .small { font: 14px Arial, sans-serif; fill: #334155; }
-      .tiny { font: 700 12px Arial, sans-serif; fill: #0f172a; }
-      .pin { font: 700 13px Arial, sans-serif; fill: #0f172a; }
-      .wire-label { font: 700 14px Arial, sans-serif; fill: #334155; paint-order: stroke; stroke: #fff; stroke-width: 5px; }
+      .heading { font-family: Arial; font-size: 30px; font-weight: 700; fill: #0f172a; }
+      .subheading { font-family: Arial; font-size: 22px; font-weight: 700; fill: #0f172a; }
+      .label { font-family: Arial; font-size: 16px; fill: #0f172a; }
+      .small { font-family: Arial; font-size: 14px; fill: #334155; }
+      .tiny { font-family: Arial; font-size: 12px; font-weight: 700; fill: #0f172a; }
+      .pin { font-family: Arial; font-size: 13px; font-weight: 700; fill: #0f172a; }
+      .wire-label { font-family: Arial; font-size: 14px; font-weight: 700; fill: #334155; paint-order: stroke; stroke: #fff; stroke-width: 5px; }
       .board { rx: 18; ry: 18; stroke: #334155; stroke-width: 3; filter: url(#shadow); }
       .zone { rx: 26; ry: 26; fill: #f8fafc; stroke: #94a3b8; stroke-width: 2; stroke-dasharray: 10 7; }
       .wire { fill: none; stroke-width: 5; stroke-linecap: round; }

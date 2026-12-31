@@ -1,0 +1,314 @@
+\documentclass[11pt,twoside,a4paper]{book}
+\usepackage{breakcites} % Do Not let citations break out of the text frame
+\usepackage{microtype} % Get rid of some frame busts automatically
+% Note: if microtype causes error on ubuntu, run
+% sudo apt-get install cm-super
+\title{Example Notation for Deep Learning}
+\author{Ian Goodfellow\\Yoshua Bengio\\Aaron Courville}
+\date{}
+\setcounter{tocdepth}{1} % Chapters and sections only.
+
+%\pdfobjcompresslevel=0
+
+\usepackage{zref-abspage}
+
+\setcounter{secnumdepth}{1} % Number chapters and sections only.
+
+
+\usepackage[vcentering,dvips]{geometry}
+\geometry{papersize={7in,9in},bottom=3pc,top=7pc,left=5pc,right=5pc,bmargin=4.5pc,footskip=18pt,headsep=25pt}
+
+%%% Packages %%%
+\usepackage{epsfig}
+%\usepackage{subfigure}
+\usepackage[utf8]{inputenc}
+
+% Needed for some foreign characters
+\usepackage[T1]{fontenc}
+
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{amsthm}
+\usepackage{multirow}
+%\usepackage{colortbl}
+\usepackage{booktabs}
+
+\usepackage[english]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage{nccmath}
+\usepackage{tabularx}
+\usepackage{musixtex}
+\usepackage{graphicx, float}
+\usepackage{enumitem}
+%\usepackage{fontspec}
+
+% This allows us to cite chapters by name, which was useful for making the
+% acknowledgements page
+\usepackage{nameref}
+% Make sure there is a space between the subsection number and subsection title
+% in the table of contents.
+% If we do not do this we end up with 2 digit subsection numbers colliding with
+% the title.
+% See https://tex.stackexchange.com/questions/7853/toc-text-numbers-alignment/7856#7856?newreg=d2632892dd0345f388619f12fa794b11
+%\usepackage[tocindentauto]{tocstyle}
+%\usetocstyle{standard}
+
+\usepackage{bm}
+
+\usepackage{tocloft}
+\setlength\cftparskip{-2pt}
+\setlength\cftbeforesecskip{1pt}
+\setlength\cftsecnumwidth{3.2em}
+\setlength\cftaftertoctitleskip{10pt}
+
+
+\usepackage{float}
+\newcommand{\boldindex}[1]{\textbf{\hyperpage{#1}}}
+\usepackage{makeidx}\makeindex
+
+% Using the caption package allows us to support captions that contain "itemize" environments.
+% The font=small option makes the text of captions smaller than the main text.
+\usepackage[font=small]{caption}
+
+% Used to change header sizes
+\usepackage{fancyhdr}
+\setlength{\headheight}{14pt}
+
+
+
+\usepackage[chapter]{algorithm}
+\usepackage{algorithmic}
+% Include chapter number in algorithm number
+\renewcommand{\thealgorithm}{\arabic{chapter}.\arabic{algorithm}}
+
+
+\theoremstyle{definition}
+\newtheorem{example}{Example}[section]
+
+% Define the P table cell environment
+% It is the same as p, but centers the text horizontally
+\usepackage{array}
+\newcolumntype{P}[1]{>{\centering\arraybackslash}p{#1}}
+
+% Rebuild the book document class's headers from scratch, but with different font size
+% (this is for MIT Press style)
+% Source: http://texblog.org/2012/10/09/changing-the-font-size-in-fancyhdr/
+\newcommand{\changefont}{% 1st arg to fontsize is font size. 2nd arg is the baseline skip. both in points.
+    \fontsize{9}{11}\selectfont
+}
+
+% Header style
+\fancyhf{}					% Clear header and footer
+\fancyhead[LE]{\leftmark}	% Chapter on the left on even page
+\fancyhead[RE]{\thepage}   % Pagenumber on the right on even page
+\fancyhead[RO]{\leftmark}  % Chapter on the right on odd page
+\fancyhead[LO]{\thepage}   % Pagenumber on the left on odd page
+\fancyfoot[C]{} % Foot is empty
+\pagestyle{fancy}
+
+\newcommand{\Csharp}[1]{%
+  {\settoheight{\dimen0}{#1}#1\kern-.05em \resizebox{!}{\dimen0}{\raisebox{\depth}{$\sharp$}}}}
+  
+\def\LW{\dimexpr.25\linewidth-.4em}
+\def\SW{\dimexpr.55\linewidth-.4em}
+
+
+
+
+
+%\usepackage[pdffitwindow=false,
+%pdfview=FitH,
+%pdfstartview=FitH,
+%pagebackref=true,
+%breaklinks=true,
+%\ifColor
+%colorlinks,
+%\fi
+%bookmarks=false,
+%plainpages=false]{hyperref}
+
+% Make \[ \] math have equation numbers
+\DeclareRobustCommand{\[}{\begin{equation}}
+\DeclareRobustCommand{\]}{\end{equation}}
+
+% Wide hat
+\DeclareFontFamily{U}{mathx}{}
+\DeclareFontShape{U}{mathx}{m}{n}{<-> mathx10}{}
+\DeclareSymbolFont{mathx}{U}{mathx}{m}{n}
+\DeclareMathAccent{\widehat}{0}{mathx}{"70}
+\DeclareMathAccent{\widecheck}{0}{mathx}{"71}
+
+% Allow align environments to cross page boundaries.
+% If we do not do this, we get weird gaps of several inches of white space
+% before or after some long align environments.
+\allowdisplaybreaks
+
+\usepackage{blindtext}
+
+% Bibliography Stuff
+% Make bibliography and index appear in table of contents
+\usepackage[nottoc,numbib]{tocbibind}
+\usepackage[sectionbib, numbers]{natbib}
+%\usepackage{natbib}
+\usepackage{chapterbib}
+
+
+
+% Format of caption
+\usepackage[labelfont={bf},font={footnotesize}]{caption}
+
+\usepackage{xcolor}
+\usepackage{trfsigns}
+% Colors
+\definecolor{airforceblue}{rgb}{0.36, 0.54, 0.66}
+\definecolor{cerulean}{rgb}{0.0, 0.48, 0.65}
+
+% Subfigure
+\usepackage{subcaption,graphicx}
+
+% Style of links in table of contents
+\usepackage[colorlinks,
+pdfpagelabels,
+pdfstartview = FitH,
+bookmarksopen = true,
+bookmarksnumbered = true,
+urlcolor  = airforceblue,
+linkcolor = cerulean,
+plainpages = false,
+hypertexnames = false,
+citecolor = airforceblue] {hyperref}
+
+\hypersetup{linktoc=page}
+
+% Chapter headings link back to the first page (anchor "doctop" is set in sub/deckblatt.tex).
+% The link text stays black.
+\makeatletter
+\newcommand{\toplink}[1]{{\hypersetup{linkcolor=black}\hyperlink{doctop}{#1}}}
+\def\@makechapterhead#1{%
+  \vspace*{50\p@}%
+  {\parindent \z@ \raggedright \normalfont
+    \ifnum \c@secnumdepth >\m@ne
+      \if@mainmatter
+        \huge\bfseries \toplink{\@chapapp\space \thechapter}
+        \par\nobreak
+        \vskip 20\p@
+      \fi
+    \fi
+    \interlinepenalty\@M
+    \Huge \bfseries \toplink{#1}\par\nobreak
+    \vskip 40\p@
+  }}
+\def\@makeschapterhead#1{%
+  \vspace*{50\p@}%
+  {\parindent \z@ \raggedright
+    \normalfont
+    \interlinepenalty\@M
+    \Huge \bfseries \toplink{#1}\par\nobreak
+    \vskip 40\p@
+  }}
+\makeatother
+
+% Hörbeispiele Style
+\usepackage[most]{tcolorbox}
+\newtcbtheorem{hoer}{Klangbeispiel}%
+              {enhanced jigsaw,% 
+              %title=My title,
+			 left=3mm,	% border left to vertical line
+			 toptitle=2mm,  % border from top
+			 middle=1mm, 
+			 boxsep=0mm,
+               sharp corners,  % 
+               enlarge top by=0mm,
+               enlarge left by=0mm,
+               %fonttitle = \bfseries,
+               colback = airforceblue!40!gray!15,
+               colframe =  airforceblue!60!gray!15,
+               boxrule=0pt,%
+               %opacityfill=0,%
+               fonttitle=\color{black}\bfseries,%
+               borderline west={3pt}{0pt}{airforceblue}
+               }{th}
+
+\newtcbtheorem{satz}{Satz}%
+              {enhanced jigsaw,% 
+              %title=My title,
+			 left=3mm,	% border left to vertical line
+			 toptitle=2mm,  % border from top
+			 middle=1mm, 
+			 boxsep=0mm,
+               sharp corners,  % 
+               enlarge top by=0mm,
+               enlarge left by=0mm,
+               %fonttitle = \bfseries,
+               colback = airforceblue!60!gray!15,
+               colframe =  airforceblue!60!gray!15,
+               boxrule=0pt,%
+               %opacityfill=0,%
+               fonttitle=\color{black}\bfseries,%
+               borderline west={3pt}{0pt}{airforceblue}
+               }{th}
+               
+
+% Keine Ahnung
+\setlength{\parskip}{0.25 \baselineskip}
+\newlength{\figwidth}
+\setlength{\figwidth}{26pc}
+% Spacing between notation sections
+\newlength{\notationgap}
+\setlength{\notationgap}{1pc}
+
+\newpage
+% change start of caption
+\renewcommand{\figurename}{Abb.}
+\renewcommand{\tablename}{Tab.}
+
+%%%%%%%% Listings %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\usepackage{listings}
+\usepackage{adjustbox}
+\usepackage{lipsum}
+\usepackage{xcolor}
+% \usepackage{xeCJK}
+\usepackage{parskip}
+\usepackage{lstfiracode}
+\usepackage[framemethod=tikz]{mdframed}
+\usepackage{pgfplots}
+\usepackage{standalone}
+\usepgfplotslibrary{groupplots}
+\pgfplotsset{compat=1.16}
+\usepackage[siunitx, straightvoltages]{circuitikz}
+\usetikzlibrary{arrows.meta,decorations.markings,shapes.misc,calc}
+
+% \setCJKmainfont{ipaexm.ttf}
+% \setmonofont{Fira Code}
+
+\definecolor{light-gray}{gray}{0.89}
+
+\lstset{
+  language=Python,
+  style=FiraCodeStyle,
+  basicstyle=\setlength{\lineskip}{0pt}\ttfamily\footnotesize,
+  commentstyle=\rmfamily\itshape\color{gray},
+%   frame=single,
+%   framerule=0pt,
+%   framextopmargin=3ex,
+%   framexbottommargin=3ex,
+%   framexleftmargin=1em,
+%   xleftmargin={\dimexpr 1em+3pt},
+%   linewidth={\dimexpr \linewidth-3pt},
+  aboveskip=1em,
+  belowskip=0.3em,
+}
+
+\surroundwithmdframed[
+  hidealllines=true,
+  backgroundcolor=light-gray,
+  innerleftmargin=15pt,
+  innertopmargin=0pt,
+  innerbottommargin=0pt]{lstlisting}
+
+\mdfsetup{skipabove=1.5em,skipbelow=1em}
+
+% Formula bold matrix
+\newcommand{\bo}[1]{\textbf{\text{#1}}}
+% Formula bold matrix with arrow
+\newcommand{\bov}[1]{\vec{\textbf{\text{#1}}}}

@@ -1,0 +1,101 @@
+\chapter{System overview}
+
+The weather station is split into two locations and three trust zones. An
+indoor Raspberry Pi 5 is the central collector. The outdoor ESP32 is a
+small autonomous sensor node, and the web server is the long-term storage
+and visualization endpoint.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{bilder/weatherstation-sketch.png}
+    \caption{Overall wiring and data flow of the weather station.}
+    \label{fig:weather-station-overview}
+\end{figure}
+
+\section{Responsibilities of the devices}
+
+The Raspberry Pi and ESP32 deliberately have different roles:
+
+\begin{description}
+    \item[Indoor Raspberry Pi 5] The Raspberry Pi is continuously powered
+    indoors. It reads the indoor SHT31-D directly over its I2C bus, receives
+    outdoor measurements from the ESP32 on the local network, validates and
+    identifies both streams, temporarily stores pending data, calculates
+    hourly aggregate values, and uploads them to the web server over HTTPS.
+    Its Python service is planned to run automatically through
+    \texttt{systemd}.
+
+    \item[Outdoor ESP32] The ESP32 reads the outdoor SHT31-D over a short I2C
+    connection. It synchronizes its clock, samples once per minute, validates
+    the values, saves accepted samples in LittleFS, and periodically sends the
+    queue to the Raspberry Pi as JSON over Wi-Fi. It does not contact the
+    database and does not contain web-server database credentials.
+
+    \item[Web server] The server accepts authenticated uploads from the
+    Raspberry Pi, stores measurements in a database, and prepares day, week,
+    month, and year views for the website. Its ingestion endpoint and
+    database remain outside the home network.
+\end{description}
+
+\section{Why I2C is not used between the two controllers}
+
+I2C is intended for short communication paths on a circuit board or within a
+small enclosure. Long outdoor wiring increases capacitance and makes the
+open-drain signals more susceptible to noise, interference, ground-potential
+differences, and cable damage. In this project, only the short
+sensor-to-controller connections use I2C:
+
+\begin{itemize}
+    \item indoor SHT31-D to Raspberry Pi;
+    \item outdoor SHT31-D to ESP32.
+\end{itemize}
+
+The ESP32 converts each local I2C measurement into network data and crosses
+the larger indoor/outdoor distance over Wi-Fi. This keeps the I2C cables short
+while the Raspberry Pi remains at the center of the system.
+
+\section{End-to-end data flow}
+
+A measurement follows this path:
+
+\begin{enumerate}
+    \item The SHT31-D measures temperature and relative humidity. The sensor's
+    controller has previously configured the SHT31-D and triggered a
+    conversion through the local I2C bus.
+    \item The controller receives the raw values, converts them to degrees
+    Celsius and percent relative humidity, checks for invalid values, and
+    attaches an absolute timestamp and sensor identity.
+    \item The ESP32 stores an outdoor sample in flash and attempts to send its
+    queue to the Raspberry Pi in an authenticated local HTTP request. A
+    successful HTTP 2xx response is the only condition for clearing the
+    queue.
+    \item The Raspberry Pi receives outdoor data and also reads its own indoor
+    sensor. It treats the two sensor IDs as separate locations and rejects
+    duplicate, implausible, stale, or incorrectly formatted measurements.
+    \item Hourly minimum, maximum, and average values are calculated. The
+    Raspberry Pi retains pending uploads if the internet connection is down.
+    \item The Raspberry Pi sends the accepted data to the public web server
+    using HTTPS. The server authenticates the upload, stores it in the
+    database, and exposes it to the website.
+\end{enumerate}
+
+\section{Failure handling and security boundary}
+
+The ESP32's current queue contains at most 120 samples, or approximately two
+hours at one measurement per minute. The queue survives a reboot, but values
+older than the queue limit can be discarded. Therefore, a stable power supply
+and a receiver that quickly acknowledges requests are important.
+
+Local ESP32-to-Raspberry-Pi HTTP and the bearer token are not encryption. The
+receiver must remain on a protected local port and must not be exposed
+directly to the internet. Only the Raspberry Pi holds the credentials used
+for the authenticated HTTPS upload to the web server. Database passwords stay
+on the server and are never installed on the sensor nodes.
+
+\section{Implementation status}
+
+The ESP32 firmware already provides sensor reading, NTP synchronization,
+validation, persistent queuing, and HTTP upload attempts. The Raspberry Pi
+receiver, collector, local queue, server ingestion API, database, and website
+are still architectural targets and must be implemented and tested before
+production use.

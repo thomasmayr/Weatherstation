@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="850" viewBox="0 0 1600 850" role="img" aria-labelledby="title desc">
+  <title id="title">ESP32 to SHT31-D wiring</title>
+  <desc id="desc">Fritzing-style drawing connecting ESP32 DevKit 3V3, GND, GPIO21 and GPIO22 to an SHT31-D breakout board.</desc>
+  <defs>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#0f172a" flood-opacity=".18"/>
+    </filter>
+    <style>
+      .heading { font-family: Arial; font-size: 38px; font-weight: 700; fill: #0f172a; }
+      .sub { font-family: Arial; font-size: 18px; fill: #475569; }
+      .label { font-family: Arial; font-size: 18px; fill: #0f172a; }
+      .pin { font-family: Arial; font-size: 18px; font-weight: 700; fill: #0f172a; }
+      .small { font-family: Arial; font-size: 16px; fill: #334155; }
+      .wire { fill: none; stroke-width: 8; stroke-linecap: round; }
+      .wire-label { font-family: Arial; font-size: 17px; font-weight: 700; fill: #0f172a; paint-order: stroke; stroke: #fff; stroke-width: 6px; }
+    </style>
+  </defs>
+  <rect width="1600" height="850" fill="#fff"/>
+  <text x="800" y="60" text-anchor="middle" class="heading">ESP32 DevKit connected to an SHT31-D</text>
+  <text x="800" y="95" text-anchor="middle" class="sub">Fritzing-style wiring reference — keep all four connections short and inside the protected enclosure</text>
+
+  <rect x="100" y="155" width="500" height="520" rx="24" fill="#7c3aed" stroke="#4c1d95" stroke-width="4" filter="url(#shadow)"/>
+  <text x="350" y="225" text-anchor="middle" font-family="Arial" font-size="30" font-weight="700" fill="#fff">ESP32 DevKit</text>
+  <text x="350" y="260" text-anchor="middle" font-family="Arial" font-size="18" fill="#ede9fe">Arduino / PlatformIO firmware</text>
+  <rect x="225" y="310" width="250" height="200" rx="18" fill="#ede9fe"/>
+  <text x="350" y="355" text-anchor="middle" font-family="Arial" font-size="20" font-weight="700" fill="#4c1d95">ESP32-WROOM-32</text>
+  <text x="350" y="405" text-anchor="middle" class="label">Wi-Fi station</text>
+  <text x="350" y="438" text-anchor="middle" class="label">I2C controller</text>
+  <text x="350" y="471" text-anchor="middle" class="label">JSON queue</text>
+  <rect x="245" y="565" width="210" height="55" rx="8" fill="#ddd6fe"/>
+  <text x="350" y="600" text-anchor="middle" font-family="Arial" font-size="18" font-weight="700" fill="#4c1d95">USB 5 V supply</text>
+
+  <g>
+    <circle cx="600" cy="290" r="15" fill="#facc15"/><text x="565" y="296" text-anchor="end" class="pin">3V3</text>
+    <circle cx="600" cy="360" r="15" fill="#111827"/><text x="565" y="366" text-anchor="end" class="pin">GND</text>
+    <circle cx="600" cy="430" r="15" fill="#38bdf8"/><text x="565" y="436" text-anchor="end" class="pin">GPIO21 · SDA</text>
+    <circle cx="600" cy="500" r="15" fill="#22c55e"/><text x="565" y="506" text-anchor="end" class="pin">GPIO22 · SCL</text>
+  </g>
+
+  <rect x="1010" y="155" width="470" height="520" rx="24" fill="#0891b2" stroke="#155e75" stroke-width="4" filter="url(#shadow)"/>
+  <text x="1245" y="225" text-anchor="middle" font-family="Arial" font-size="30" font-weight="700" fill="#fff">SHT31-D breakout</text>
+  <text x="1245" y="260" text-anchor="middle" font-family="Arial" font-size="18" fill="#cffafe">3.3 V I2C sensor</text>
+  <rect x="1125" y="320" width="240" height="210" rx="16" fill="#e0f2fe" stroke="#0e7490" stroke-width="3"/>
+  <circle cx="1245" cy="405" r="47" fill="#94a3b8" stroke="#475569" stroke-width="3"/>
+  <text x="1245" y="398" text-anchor="middle" class="label">Temperature</text>
+  <text x="1245" y="425" text-anchor="middle" class="label">Humidity</text>
+  <text x="1245" y="575" text-anchor="middle" font-family="Arial" font-size="18" font-weight="700" fill="#fff">Address 0x44 (or 0x45)</text>
+
+  <g>
+    <circle cx="1010" cy="290" r="15" fill="#facc15"/><text x="1045" y="296" class="pin">VCC / VIN</text>
+    <circle cx="1010" cy="360" r="15" fill="#111827"/><text x="1045" y="366" class="pin">GND</text>
+    <circle cx="1010" cy="430" r="15" fill="#38bdf8"/><text x="1045" y="436" class="pin">SDA</text>
+    <circle cx="1010" cy="500" r="15" fill="#22c55e"/><text x="1045" y="506" class="pin">SCL</text>
+  </g>
+
+  <path d="M600 290 C770 290 840 290 1010 290" class="wire" stroke="#facc15"/>
+  <path d="M600 360 C770 360 840 360 1010 360" class="wire" stroke="#111827"/>
+  <path d="M600 430 C770 430 840 430 1010 430" class="wire" stroke="#38bdf8"/>
+  <path d="M600 500 C770 500 840 500 1010 500" class="wire" stroke="#22c55e"/>
+  <text x="805" y="330" text-anchor="middle" class="wire-label">3.3 V power</text>
+  <text x="805" y="400" text-anchor="middle" class="wire-label">common ground</text>
+  <text x="805" y="470" text-anchor="middle" class="wire-label">bidirectional data</text>
+  <text x="805" y="540" text-anchor="middle" class="wire-label">clock from controller</text>
+
+  <rect x="100" y="720" width="1380" height="95" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+  <text x="130" y="755" class="small">Connect with power disconnected. Confirm the exact breakout labels. Most modules provide I2C pull-up resistors.</text>
+  <text x="130" y="785" class="small">Do not feed 5 V into 3.3 V GPIO pins. Keep ordinary I2C wiring short; use Wi-Fi from the ESP32 to the Raspberry Pi instead of extending I2C outdoors.</text>
+</svg>
