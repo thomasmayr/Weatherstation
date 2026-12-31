@@ -17,13 +17,15 @@ It:
 
 | ESP32 DevKit | SHT31-D breakout |
 | --- | --- |
-| 3V3 | VCC |
+| 3V3 | VCC or VIN |
 | GND | GND |
 | GPIO21 | SDA |
 | GPIO22 | SCL |
 
-Use 3.3 V logic and keep these I2C wires short. Verify the pin labels and I2C
-address of the exact SHT31-D breakout board before connecting it.
+Disconnect USB power before changing the wiring. Use 3.3 V logic and keep
+these I2C wires short. Verify the pin labels and I2C address of the exact
+SHT31-D breakout board before connecting it. Do not connect sensor wires to
+the ESP32's SD/flash pins.
 
 ## Software setup
 
@@ -73,15 +75,34 @@ Build the project after every code or configuration change before uploading.
 
 ### From the command line
 
-With PlatformIO Core installed, run from the repository root:
+Install PlatformIO Core or the VS Code PlatformIO extension. On macOS, if the
+extension has installed PlatformIO but `pio` is not on your path, run:
+
+```bash
+export PATH="$HOME/.platformio/penv/bin:$PATH"
+```
+
+From the repository root, create the private configuration **only if it does
+not already exist**:
 
 ```bash
 cp esp32/src/config.example.h esp32/src/config.h
+```
+
+Edit `esp32/src/config.h` and set your Wi-Fi name and password. Set the
+receiver URL and token when the Raspberry Pi receiver is available; until then,
+the example receiver settings can remain in place. Never commit or share the
+private configuration or the compiled firmware, which contains those values.
+
+Compile the firmware:
+
+```bash
 pio run -d esp32
 ```
 
 If `pio` is not available but Python PlatformIO Core is installed as a Python
-module, use:
+module, use the following instead. Replace `pio` with `python3 -m platformio`
+in the later commands as well:
 
 ```bash
 python3 -m platformio run -d esp32
@@ -100,26 +121,48 @@ incremental builds are much faster.
 
 ### Uploading and monitoring the compiled firmware
 
-Connect the ESP32 over USB, then use:
+1. Connect the ESP32 using a USB **data** cable. Find its serial port:
 
-```bash
-pio run -d esp32 --target upload
-pio device monitor -d esp32 --baud 115200
+   ```bash
+   pio device list
+   ```
+
+   On macOS, it may appear as a CP2102 USB-to-UART adapter at a port such as
+   `/dev/cu.usbserial-0001`. The exact name varies; use the port for your
+   board, not the Bluetooth or debug-console port.
+
+2. Upload the firmware, replacing the example port with your own:
+
+   ```bash
+   pio run -d esp32 --target upload --upload-port /dev/cu.usbserial-0001
+   ```
+
+   PlatformIO builds as needed, writes and verifies the firmware, and resets the
+   board. The program then starts automatically; no separate run command is
+   needed.
+
+3. Open the serial monitor using the same port:
+
+   ```bash
+   pio device monitor -d esp32 --port /dev/cu.usbserial-0001 --baud 115200
+   ```
+
+   If startup messages are missing, press the ESP32's reset/EN button. Press
+   **Ctrl+C** to exit the monitor; close it before uploading again.
+
+A successful startup and reading look like this (values will differ):
+
+```text
+Wi-Fi connected: <IP address>
+Clock synchronized: <Unix timestamp>
+Starting with 0 queued measurements.
+Queued sample: 23.32 C, 45.32 % (1 waiting)
 ```
 
-If several serial devices are connected, specify the port:
-
-```bash
-pio run -d esp32 --target upload --upload-port /dev/cu.usbserial-XXXX
-pio device monitor -d esp32 --port /dev/cu.usbserial-XXXX --baud 115200
-```
-
-The exact port name differs between macOS, Linux, and Windows. It can be
-listed with:
-
-```bash
-pio device list
-```
+Without a running Raspberry Pi receiver, `Upload failed (HTTP -1)` can be
+expected. Readings are queued in flash for retry; the queue holds 120 samples
+and discards the oldest when full. Other network or receiver problems can also
+cause an upload failure.
 
 ### Build errors
 
@@ -131,6 +174,11 @@ pio device list
   matches the actual ESP32 board.
 - A serial upload error: check the cable and port, close other serial monitor
   programs, and use the board's Boot button if its automatic upload mode fails.
+- `SHT31 was not found`: disconnect power and check the sensor's wiring,
+  solder joints, and configured I2C address.
+- Repeated `flash read err`: disconnect power and check for incorrect wiring,
+  especially connections to the ESP32's SD/flash pins. Test the board with only
+  USB connected to help isolate the problem.
 
 ## Example request
 
