@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="920" viewBox="0 0 1600 920" role="img" aria-labelledby="title desc">
+  <title id="title">ESP32 outdoor weather station wiring</title>
+  <desc id="desc">Logical connections for a regulated 5 volt supply, an ESP32 DevKit, an SHT31 and an SDS011. Pin positions are illustrative.</desc>
+  <defs>
+    <style>
+      text { font-family: Arial, sans-serif; fill: #172436; }
+      .title { font-size: 42px; font-weight: bold; }
+      .subtitle { font-size: 26px; fill: #4a596c; }
+      .heading { font-size: 32px; font-weight: bold; }
+      .detail { font-size: 25px; }
+      .pin { font-size: 26px; font-weight: bold; }
+      .note { font-size: 25px; }
+      .wire { fill: none; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+    </style>
+  </defs>
+  <rect width="1600" height="920" fill="#ffffff"/>
+  <text x="800" y="58" text-anchor="middle" class="title">Outdoor weather station: wiring</text>
+  <text x="800" y="98" text-anchor="middle" class="subtitle">Logical connections — check the labels on your own boards</text>
+
+  <!-- Supply connections and branches. -->
+  <path class="wire" stroke="#dc2626" d="M285 228 H355 V245 H450"/>
+  <path class="wire" stroke="#1f2937" d="M285 290 H380 V295 H450"/>
+  <path class="wire" stroke="#dc2626" d="M355 245 V765 H1090 V515 H1160"/>
+  <path class="wire" stroke="#1f2937" d="M380 295 V740 H1115 V565 H1160"/>
+  <circle cx="355" cy="245" r="8" fill="#dc2626"/>
+  <circle cx="380" cy="295" r="8" fill="#1f2937"/>
+
+  <!-- I2C and UART connections. -->
+  <path class="wire" stroke="#eab308" d="M800 230 H1160"/>
+  <path class="wire" stroke="#1f2937" d="M800 280 H1160"/>
+  <path class="wire" stroke="#0284c7" d="M800 330 H1160"/>
+  <path class="wire" stroke="#16a34a" d="M800 380 H1160"/>
+  <path class="wire" stroke="#9333ea" d="M800 615 H1160"/>
+  <path class="wire" stroke="#ea580c" d="M800 665 H1160"/>
+
+  <rect x="45" y="165" width="240" height="175" rx="18" fill="#f1f5f9" stroke="#64748b" stroke-width="4"/>
+  <text x="165" y="205" text-anchor="middle" class="heading">5 V DC</text>
+  <text x="165" y="252" text-anchor="middle" class="detail">regulated +</text>
+  <text x="165" y="310" text-anchor="middle" class="detail">GND −</text>
+  <text x="165" y="386" text-anchor="middle" class="detail">2 A supply</text>
+
+  <rect x="450" y="150" width="350" height="560" rx="22" fill="#e9ddff" stroke="#6d28d9" stroke-width="4"/>
+  <text x="625" y="200" text-anchor="middle" class="heading">ESP32 DevKit</text>
+  <rect x="508" y="420" width="234" height="145" rx="12" fill="#c4b5fd" stroke="#7c3aed" stroke-width="3"/>
+  <text x="625" y="477" text-anchor="middle" class="detail">ESP32 module</text>
+  <text x="625" y="518" text-anchor="middle" class="detail">Wi-Fi</text>
+  <text x="473" y="253" class="pin">VIN / 5V</text>
+  <text x="473" y="303" class="pin">GND</text>
+  <text x="777" y="238" text-anchor="end" class="pin">3V3</text>
+  <text x="777" y="288" text-anchor="end" class="pin">GND</text>
+  <text x="777" y="338" text-anchor="end" class="pin">GPIO21 / SDA</text>
+  <text x="777" y="388" text-anchor="end" class="pin">GPIO22 / SCL</text>
+  <text x="777" y="623" text-anchor="end" class="pin">GPIO16 / RX</text>
+  <text x="777" y="673" text-anchor="end" class="pin">GPIO17 / TX</text>
+
+  <rect x="1160" y="150" width="395" height="265" rx="20" fill="#dff5f7" stroke="#0e7490" stroke-width="4"/>
+  <text x="1357" y="200" text-anchor="middle" class="heading">SHT31-D</text>
+  <text x="1183" y="238" class="pin">VCC / VIN</text>
+  <text x="1183" y="288" class="pin">GND</text>
+  <text x="1183" y="338" class="pin">SDA</text>
+  <text x="1183" y="388" class="pin">SCL</text>
+  <text x="1375" y="280" class="detail">3.3 V</text>
+  <text x="1375" y="320" class="detail">I²C</text>
+
+  <rect x="1160" y="455" width="395" height="255" rx="20" fill="#e6f4df" stroke="#4d7c0f" stroke-width="4"/>
+  <text x="1357" y="500" text-anchor="middle" class="heading">SDS011</text>
+  <text x="1183" y="523" class="pin">5V / VCC</text>
+  <text x="1183" y="573" class="pin">GND</text>
+  <text x="1183" y="623" class="pin">TX</text>
+  <text x="1183" y="673" class="pin">RX</text>
+  <text x="1380" y="575" class="detail">5 V</text>
+  <text x="1380" y="615" class="detail">UART</text>
+
+  <rect x="45" y="813" width="1510" height="76" rx="12" fill="#fff7ed" stroke="#fb923c" stroke-width="2"/>
+  <text x="800" y="858" text-anchor="middle" class="note">Disconnect power before wiring. ESP32 GPIO is not 5 V tolerant; verify UART levels.</text>
+</svg>

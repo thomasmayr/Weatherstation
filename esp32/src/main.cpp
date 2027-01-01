@@ -6,6 +6,8 @@
 #include <WiFi.h>
 #include <time.h>
 
+#include "sds011.h"
+
 #if __has_include("config.h")
 #include "config.h"
 #else
@@ -16,30 +18,117 @@ namespace {
 
 constexpr const char* QUEUE_FILE = "/measurement-queue.bin";
 constexpr size_t MAX_QUEUED_MEASUREMENTS = 120;
+constexpr size_t MAX_UPLOAD_INTERVALS = 20;
 // Version marker written into the queue file to reject incompatible data.
-constexpr uint32_t QUEUE_FILE_MAGIC = 0x57535431;  // "WST1"
+constexpr uint32_t LEGACY_QUEUE_FILE_MAGIC = 0x57535431;  // "WST1"
+constexpr uint32_t QUEUE_FILE_MAGIC = 0x57535432;  // "WST2"
 constexpr uint32_t SNTP_TIMEOUT_MS = 20UL * 1000UL;
+// UART pins are named from the ESP32's perspective: RX connects to SDS011 TX,
+// and TX connects to SDS011 RX. Serial diagnostics use a separate UART.
+constexpr int SDS011_RX_PIN = 16;
+constexpr int SDS011_TX_PIN = 17;
+constexpr uint32_t SDS011_WARMUP_MS = 30UL * 1000UL;
+constexpr uint32_t SDS011_READ_TIMEOUT_MS = 3UL * 1000UL;
+// Each flag marks valid readings from that sensor, independently of the other.
+constexpr uint8_t HAS_SHT31 = 1;
+constexpr uint8_t HAS_SDS011 = 2;
 // Unix time before this value indicates that NTP has not synchronized yet.
 constexpr time_t MIN_VALID_EPOCH = 1'700'000'000;
 
-// In-memory representation of one accepted SHT31-D reading.
+// One sampling interval can contain readings from either or both sensors.
+// PM values are concentrations in micrograms per cubic metre (ug/m3);
+// sensorFlags determines which fields contain accepted readings.
 struct Measurement {
+  time_t measuredAt;
+  float temperatureC;
+  float humidityPercent;
+  float pm25;
+  float pm10;
+  uint8_t sensorFlags;
+};
+
+// Original SHT31-only layout, retained to restore queues written by older firmware.
+struct LegacyMeasurement {
   time_t measuredAt;
   float temperatureC;
   float humidityPercent;
 };
 
-// Fixed-size LittleFS record, including format and queue-length metadata.
 struct QueueFile {
   uint32_t magic;
   uint32_t count;
   Measurement measurements[MAX_QUEUED_MEASUREMENTS];
 };
 
+struct LegacyQueueFile {
+  uint32_t magic;
+  uint32_t count;
+  LegacyMeasurement measurements[MAX_QUEUED_MEASUREMENTS];
+};
+
 Adafruit_SHT31 sensor;
+HardwareSerial dustSerial(2);
 Measurement queue[MAX_QUEUED_MEASUREMENTS];
 size_t queueSize = 0;
 uint32_t lastSampleAt = 0;
+uint32_t dustStartedAt = 0;
+bool dustWarmedUp = false;
+
+// Send an SDS011 set command to all device IDs. This is used to restore active,
+// continuous reporting even if another program saved different sensor settings.
+void sendDustCommand(uint8_t command, uint8_t value) {
+  // Command frame: AA B4, 15 data bytes, checksum, AB. Data starts with the
+  // command, set-mode byte 01, and value; the remaining bytes default to zero.
+  uint8_t frame[19] = {0xAA, 0xB4, command, 0x01, value};
+  // FF FF addresses all sensors; checksum is the low byte of data bytes 2..16.
+  frame[15] = 0xFF;
+  frame[16] = 0xFF;
+  for (size_t i = 2; i <= 16; ++i) {
+    frame[17] += frame[i];
+  }
+  frame[18] = 0xAB;
+  dustSerial.write(frame, sizeof(frame));
+}
+
+// Wait for one fresh, valid PM2.5/PM10 frame. On false, callers must ignore
+// the output values; on true, both are in ug/m3.
+bool readDustSensor(float& pm25, float& pm10) {
+  // Skip early readings while the fan and sensor warm up. Once warm, retain
+  // this state so a later millis() wrap does not restart the warm-up.
+  if (!dustWarmedUp) {
+    if (static_cast<uint32_t>(millis() - dustStartedAt) < SDS011_WARMUP_MS) {
+      Serial.println("SDS011 is warming up; particulate sample was skipped.");
+      return false;
+    }
+    dustWarmedUp = true;
+  }
+
+  const uint32_t startedAt = millis();
+  // Discard buffered data so a disconnected sensor cannot yield stale samples.
+  // Draining and reading share one timeout, including if bytes keep arriving.
+  while (dustSerial.available() &&
+         static_cast<uint32_t>(millis() - startedAt) < SDS011_READ_TIMEOUT_MS) {
+    dustSerial.read();
+  }
+
+  // The reader validates frame boundaries and checksum before decoding values.
+  SDS011FrameReader reader;
+  while (static_cast<uint32_t>(millis() - startedAt) < SDS011_READ_TIMEOUT_MS) {
+    while (dustSerial.available() &&
+           static_cast<uint32_t>(millis() - startedAt) < SDS011_READ_TIMEOUT_MS) {
+      if (reader.feed(static_cast<uint8_t>(dustSerial.read()), pm25, pm10)) {
+        // A zero concentration is valid; reject values above the sensor range.
+        if (pm25 <= 999.9F && pm10 <= 999.9F) {
+          return true;
+        }
+        Serial.println("SDS011 returned values outside its measurement range.");
+      }
+    }
+    delay(10);
+  }
+  Serial.println("No valid SDS011 reading; check power, UART wiring, and sensor.");
+  return false;
+}
 
 // Samples need absolute timestamps so the receiver can preserve their order.
 bool hasUsableClock() {
@@ -110,8 +199,32 @@ bool readQueue() {
     return false;
   }
 
+  // Migrate old records in memory without inventing PM readings. They are
+  // written in the new format on the next queue save.
+  if (file.size() == sizeof(LegacyQueueFile)) {
+    static LegacyQueueFile legacy;
+    const size_t bytesRead =
+        file.read(reinterpret_cast<uint8_t*>(&legacy), sizeof(legacy));
+    file.close();
+    if (bytesRead != sizeof(legacy) || legacy.magic != LEGACY_QUEUE_FILE_MAGIC ||
+        legacy.count > MAX_QUEUED_MEASUREMENTS) {
+      Serial.println("Legacy measurement queue is invalid and was ignored.");
+      queueSize = 0;
+      return false;
+    }
+    queueSize = legacy.count;
+    for (size_t i = 0; i < queueSize; ++i) {
+      queue[i] = {legacy.measurements[i].measuredAt,
+                  legacy.measurements[i].temperatureC,
+                  legacy.measurements[i].humidityPercent, 0, 0, HAS_SHT31};
+    }
+    Serial.printf("Restored %u measurements from the previous queue format.\n",
+                  static_cast<unsigned>(queueSize));
+    return true;
+  }
+
   // Read the complete fixed-size structure so truncated writes are never accepted.
-  QueueFile stored = {};
+  static QueueFile stored;
   if (file.size() != sizeof(stored) ||
       file.read(reinterpret_cast<uint8_t*>(&stored), sizeof(stored)) !=
           sizeof(stored)) {
@@ -146,7 +259,8 @@ bool saveQueue() {
   }
 
   // Initialize unused bytes deterministically, then copy only active records.
-  QueueFile stored = {};
+  static QueueFile stored;
+  memset(&stored, 0, sizeof(stored));
   stored.magic = QUEUE_FILE_MAGIC;
   stored.count = queueSize;
   memcpy(stored.measurements, queue, queueSize * sizeof(Measurement));
@@ -177,7 +291,7 @@ void enqueue(const Measurement& measurement) {
   saveQueue();
 }
 
-// Serialize and send the complete queue; remove it only after an HTTP 2xx.
+// Send a bounded batch; remove its intervals only after an HTTP 2xx.
 bool uploadQueue() {
   // An empty queue needs neither network access nor an HTTP request.
   if (queueSize == 0) {
@@ -190,15 +304,44 @@ bool uploadQueue() {
   JsonDocument document;
   document["device_id"] = DEVICE_ID;
   JsonArray measurements = document["measurements"].to<JsonArray>();
+  // Bound memory use even when every interval contains two sensor records.
+  const size_t batchSize =
+      queueSize < MAX_UPLOAD_INTERVALS ? queueSize : MAX_UPLOAD_INTERVALS;
 
-  // Convert every queued record to JSON; stable IDs make retries idempotent.
-  for (size_t index = 0; index < queueSize; ++index) {
-    JsonObject item = measurements.add<JsonObject>();
-    item["id"] = String(DEVICE_ID) + "-" + String(queue[index].measuredAt);
-    item["sensor_id"] = SENSOR_ID;
-    item["measured_at"] = static_cast<long long>(queue[index].measuredAt);
-    item["temperature_c"] = queue[index].temperatureC;
-    item["humidity_percent"] = queue[index].humidityPercent;
+  // Emit each valid sensor separately. Preserve the old SHT31 ID for queued
+  // records and append a suffix for SDS011, so retries remain distinguishable.
+  for (size_t index = 0; index < batchSize; ++index) {
+    const Measurement& reading = queue[index];
+    const String id = String(DEVICE_ID) + "-" + String(reading.measuredAt);
+    if (reading.sensorFlags & HAS_SHT31) {
+      JsonObject item = measurements.add<JsonObject>();
+      item["id"] = id;
+      item["sensor_id"] = SENSOR_ID;
+      item["measured_at"] = static_cast<long long>(reading.measuredAt);
+      item["temperature_c"] = reading.temperatureC;
+      item["humidity_percent"] = reading.humidityPercent;
+    }
+    if (reading.sensorFlags & HAS_SDS011) {
+      JsonObject item = measurements.add<JsonObject>();
+      item["id"] = id + "-sds011";
+      item["sensor_id"] = String(DEVICE_ID) + "-sds011";
+      item["measured_at"] = static_cast<long long>(reading.measuredAt);
+      item["pm2_5_ug_m3"] = reading.pm25;
+      item["pm10_ug_m3"] = reading.pm10;
+    }
+  }
+
+  if (document.overflowed()) {
+    Serial.println("Could not allocate the measurement upload document.");
+    return false;
+  }
+
+  String payload;
+  const size_t payloadSize = measureJson(document);
+  if (!payload.reserve(payloadSize + 1) ||
+      serializeJson(document, payload) != payloadSize) {
+    Serial.println("Could not serialize the measurement upload.");
+    return false;
   }
 
   // Prepare a JSON POST with the receiver's authentication token.
@@ -212,9 +355,6 @@ bool uploadQueue() {
   http.addHeader("Content-Type", "application/json");
   http.addHeader("Authorization", String("Bearer ") + RECEIVER_TOKEN);
 
-  String payload;
-  serializeJson(document, payload);
-
   // Read the response before releasing the connection, including on upload errors.
   const int statusCode = http.POST(payload);
   const String response = http.getString();
@@ -225,10 +365,11 @@ bool uploadQueue() {
     return false;
   }
 
-  // A successful upload acknowledges every record, so clear and persist the queue.
-  Serial.printf("Uploaded %u queued measurements.\n",
-                static_cast<unsigned>(queueSize));
-  queueSize = 0;
+  // A successful upload acknowledges this batch, leaving later intervals queued.
+  Serial.printf("Uploaded %u queued sampling intervals.\n",
+                static_cast<unsigned>(batchSize));
+  queueSize -= batchSize;
+  memmove(queue, queue + batchSize, queueSize * sizeof(Measurement));
   saveQueue();
   return true;
 }
@@ -254,26 +395,38 @@ void sampleSensor() {
     delay(100);
   }
 
-  // Reject NaN, infinity, and values outside the sensor's documented range.
-  if (!isfinite(temperatureC) || !isfinite(humidityPercent) ||
-      temperatureC < -40.0F || temperatureC > 80.0F ||
-      humidityPercent < 0.0F || humidityPercent > 100.0F) {
-    Serial.println("SHT31 returned invalid values; sample was skipped.");
+  Measurement measurement = {};
+  if (isfinite(temperatureC) && isfinite(humidityPercent) &&
+      temperatureC >= -40.0F && temperatureC <= 80.0F &&
+      humidityPercent >= 0.0F && humidityPercent <= 100.0F) {
+    measurement.temperatureC = temperatureC;
+    measurement.humidityPercent = humidityPercent;
+    measurement.sensorFlags |= HAS_SHT31;
+    Serial.printf("SHT31: %.2f C, %.2f %%\n", temperatureC, humidityPercent);
+  } else {
+    Serial.println("SHT31 returned invalid values; SHT31 sample was skipped.");
+  }
+
+  // A failure in either sensor does not discard the other's valid reading.
+  if (readDustSensor(measurement.pm25, measurement.pm10)) {
+    measurement.sensorFlags |= HAS_SDS011;
+    Serial.printf("SDS011: PM2.5 %.1f, PM10 %.1f ug/m3\n",
+                  measurement.pm25, measurement.pm10);
+  }
+  if (measurement.sensorFlags == 0) {
     return;
   }
 
-  // Timestamp and persist the accepted reading before attempting network delivery.
-  Measurement measurement = {time(nullptr), temperatureC, humidityPercent};
+  measurement.measuredAt = time(nullptr);
   enqueue(measurement);
 
-  Serial.printf("Queued sample: %.2f C, %.2f %% (%u waiting)\n", temperatureC,
-                humidityPercent, static_cast<unsigned>(queueSize));
+  Serial.printf("Queued sample (%u waiting)\n", static_cast<unsigned>(queueSize));
   uploadQueue();
 }
 
 }  // namespace
 
-// Initialize storage, I2C, Wi-Fi, time, and the first measurement on boot.
+// Initialize storage, I2C, UART, Wi-Fi, time, and the first measurement on boot.
 void setup() {
   // Start serial diagnostics before initializing the rest of the hardware.
   Serial.begin(115200);
@@ -291,6 +444,13 @@ void setup() {
   if (!sensor.begin(SHT31_I2C_ADDRESS)) {
     Serial.println("SHT31 was not found. Check power, wiring, and I2C address.");
   }
+
+  // Start the SDS011 on UART2 at 9600 baud, 8 data bits, no parity, 1 stop bit.
+  dustSerial.begin(9600, SERIAL_8N1, SDS011_RX_PIN, SDS011_TX_PIN);
+  sendDustCommand(0x02, 0x00);  // Active reporting.
+  sendDustCommand(0x08, 0x00);  // Continuous operation.
+  sendDustCommand(0x06, 0x01);  // Wake the sensor.
+  dustStartedAt = millis();
 
   // NTP synchronization is only possible after Wi-Fi has connected.
   if (connectWifi()) {

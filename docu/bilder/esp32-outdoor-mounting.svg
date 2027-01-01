@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="860" viewBox="0 0 1600 860" role="img" aria-labelledby="title desc">
+  <title id="title">Suggested outdoor installation for the ESP32 and sensors</title>
+  <desc id="desc">A weather-protected electronics enclosure, a ventilated protected SDS011 chamber, a shielded external SHT31 sensor, drip loops and a regulated low-voltage supply.</desc>
+  <defs>
+    <style>
+      text { font-family: Arial, sans-serif; fill: #172436; }
+      .title { font-size: 42px; font-weight: bold; }
+      .subtitle { font-size: 26px; fill: #4a596c; }
+      .heading { font-size: 31px; font-weight: bold; }
+      .detail { font-size: 26px; }
+      .small { font-size: 23px; }
+      .cable { fill: none; stroke: #334155; stroke-width: 10; stroke-linecap: round; stroke-linejoin: round; }
+    </style>
+  </defs>
+  <rect width="1600" height="860" fill="#ffffff"/>
+  <text x="800" y="58" text-anchor="middle" class="title">Outdoor mounting: suggested arrangement</text>
+  <text x="800" y="98" text-anchor="middle" class="subtitle">Keep electronics dry while allowing both sensors access to outside air</text>
+
+  <rect x="485" y="150" width="620" height="490" rx="25" fill="#e8eef5" stroke="#475569" stroke-width="5"/>
+  <text x="795" y="198" text-anchor="middle" class="heading">Weather-protected enclosure</text>
+  <rect x="555" y="245" width="225" height="175" rx="15" fill="#e9ddff" stroke="#6d28d9" stroke-width="4"/>
+  <text x="667" y="312" text-anchor="middle" class="heading">ESP32</text>
+  <text x="667" y="355" text-anchor="middle" class="detail">Wi-Fi</text>
+  <rect x="820" y="245" width="225" height="175" rx="15" fill="#e6f4df" stroke="#4d7c0f" stroke-width="4"/>
+  <text x="932" y="312" text-anchor="middle" class="heading">SDS011</text>
+  <text x="932" y="354" text-anchor="middle" class="small">protected chamber</text>
+  <text x="520" y="487" class="detail">Cable glands</text>
+  <text x="520" y="525" class="small">and strain relief</text>
+
+  <rect x="55" y="290" width="290" height="150" rx="16" fill="#f1f5f9" stroke="#64748b" stroke-width="4"/>
+  <text x="200" y="347" text-anchor="middle" class="heading">5 V DC supply</text>
+  <text x="200" y="389" text-anchor="middle" class="detail">outdoor-rated</text>
+  <path class="cable" d="M345 365 H410 V695 Q410 755 465 755 Q520 755 520 695 V640"/>
+  <text x="315" y="810" class="detail">Drip loop</text>
+  <path d="M390 778 L425 750" fill="none" stroke="#475569" stroke-width="3"/>
+
+  <path class="cable" d="M1080 640 V690 Q1080 745 1135 745 Q1190 745 1190 690 V414 H1280"/>
+  <path d="M1225 290 H1530 L1500 320 H1255 Z" fill="#cbd5e1" stroke="#64748b" stroke-width="4"/>
+  <path d="M1245 332 H1510 L1488 356 H1267 Z" fill="#dbe4ed" stroke="#64748b" stroke-width="3"/>
+  <path d="M1262 367 H1495 L1475 390 H1282 Z" fill="#e8eef5" stroke="#64748b" stroke-width="3"/>
+  <rect x="1280" y="395" width="200" height="100" rx="12" fill="#dff5f7" stroke="#0e7490" stroke-width="4"/>
+  <text x="1380" y="438" text-anchor="middle" class="heading">SHT31-D</text>
+  <text x="1380" y="474" text-anchor="middle" class="small">ventilated shield</text>
+
+  <path d="M900 420 V600 H910 V680" fill="none" stroke="#4d7c0f" stroke-width="9"/>
+  <path d="M970 420 V600 H995 V680" fill="none" stroke="#4d7c0f" stroke-width="9"/>
+  <text x="785" y="701" text-anchor="middle" class="small">Protected air path:</text>
+  <text x="785" y="734" text-anchor="middle" class="small">inlet and outlet must breathe</text>
+
+  <rect x="55" y="155" width="290" height="80" rx="12" fill="#fff7ed" stroke="#fb923c" stroke-width="2"/>
+  <text x="200" y="205" text-anchor="middle" class="detail">No exposed mains</text>
+  <text x="1365" y="554" text-anchor="middle" class="detail">Shade from sun</text>
+  <text x="1365" y="592" text-anchor="middle" class="detail">and shelter from rain</text>
+</svg>
